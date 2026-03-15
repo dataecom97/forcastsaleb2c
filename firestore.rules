@@ -1,0 +1,115 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Collection: threshold_records
+    // Document ID: productName (slugified)
+    // Fields:
+    //   - productName: string (required)
+    //   - threshold: number (required)
+    //   - updatedBy: string (required, UID)
+    //   - updatedAt: timestamp (required)
+    //
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: sales_records
+    // Document ID: auto-generated
+    // Fields:
+    //   - date: string (required, YYYY-MM-DD)
+    //   - productName: string (required)
+    //   - factoryCode: string (optional)
+    //   - quantity: number (required)
+    //   - channel: string (required)
+    //   - type: string (required)
+    //   - label: string (optional)
+    //   - createdBy: string (required, UID)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: bom_records
+    // Document ID: productName (slugified or exact)
+    // Fields:
+    //   - productName: string (required)
+    //   - items: list (required)
+    //   - updatedBy: string (required, UID)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: threshold_records
+    // Document ID: productName (slugified)
+    // Fields:
+    //   - productName: string (required)
+    //   - threshold: number (required)
+    //   - updatedBy: string (required, UID)
+    //   - updatedAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') || 
+         (request.auth.token.email == "phamminhtam4079@gmail.com") ||
+         (request.auth.token.email == "cudemhufi1105@gmail.com") ||
+         (request.auth.token.firebase.sign_in_provider == 'anonymous'));
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidSalesData(data) {
+      return data.keys().hasAll(['date', 'productName', 'quantity', 'type', 'createdBy', 'createdAt']) &&
+             data.date is string &&
+             data.productName is string && data.productName.size() > 0 && data.productName.size() < 200 &&
+             data.quantity is number &&
+             data.type is string &&
+             data.createdBy == request.auth.uid;
+    }
+
+    function isValidBOMData(data) {
+      return data.keys().hasAll(['productName', 'items', 'updatedBy', 'updatedAt']) &&
+             data.productName is string &&
+             data.items is list &&
+             data.updatedBy == request.auth.uid;
+    }
+
+    function isValidThresholdData(data) {
+      return data.keys().hasAll(['productName', 'threshold', 'updatedBy', 'updatedAt']) &&
+             data.productName is string &&
+             data.threshold is number &&
+             data.updatedBy == request.auth.uid;
+    }
+
+    // Rules for sales_records
+    match /sales_records/{recordId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidSalesData(request.resource.data);
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.createdBy == request.auth.uid && isValidSalesData(request.resource.data));
+      allow delete: if isAdmin();
+    }
+
+    // Rules for bom_records
+    match /bom_records/{recordId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidBOMData(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Rules for threshold_records
+    match /threshold_records/{recordId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidThresholdData(request.resource.data);
+    }
+
+    // Rules for user profiles (if needed)
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+  }
+}

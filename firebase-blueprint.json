@@ -1,0 +1,71 @@
+{
+  "entities": {
+    "SalesData": {
+      "title": "Sales Data",
+      "description": "Historical sales, forecast, production and inventory records",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "productName": { "type": "string" },
+        "factoryCode": { "type": "string" },
+        "quantity": { "type": "number" },
+        "channel": { "type": "string" },
+        "type": { "type": "string" },
+        "label": { "type": "string" },
+        "category": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "productName", "quantity", "type", "createdBy"]
+    },
+    "BOMData": {
+      "title": "BOM Data",
+      "description": "Bill of Materials for products",
+      "type": "object",
+      "properties": {
+        "productName": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "materialName": { "type": "string" },
+              "quantityPerUnit": { "type": "number" },
+              "unit": { "type": "string" }
+            }
+          }
+        },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productName", "items"]
+    },
+    "ThresholdData": {
+      "title": "Threshold Data",
+      "description": "Inventory alert thresholds for products",
+      "type": "object",
+      "properties": {
+        "productName": { "type": "string" },
+        "threshold": { "type": "number" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productName", "threshold"]
+    }
+  },
+  "firestore": {
+    "/sales_records": {
+      "schema": "SalesData",
+      "description": "Collection of all sales, forecast, and inventory records"
+    },
+    "/bom_records": {
+      "schema": "BOMData",
+      "description": "Collection of product Bill of Materials"
+    },
+    "/threshold_records": {
+      "schema": "ThresholdData",
+      "description": "Collection of inventory alert thresholds"
+    }
+  }
+}
